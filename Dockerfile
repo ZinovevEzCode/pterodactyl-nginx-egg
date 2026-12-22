@@ -37,6 +37,7 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin
     && rm -f /tmp/composer-setup.php \
     && rm -rf /var/lib/apt/lists/*
 
+# The loader ships timescaledb.control. Its default must match the installed SQL files.
 RUN mkdir -p /etc/postgresql-common /etc/apt/keyrings \
     && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg \
@@ -44,10 +45,15 @@ RUN mkdir -p /etc/postgresql-common /etc/apt/keyrings \
     && curl -fsSL https://packagecloud.io/timescale/timescaledb/gpgkey | gpg --dearmor -o /etc/apt/keyrings/timescaledb.gpg \
     && echo "deb [signed-by=/etc/apt/keyrings/timescaledb.gpg] https://packagecloud.io/timescale/timescaledb/debian/ bookworm main" > /etc/apt/sources.list.d/timescaledb.list \
     && apt-get update \
+    && ts_package="timescaledb-2-${TIMESCALE_VERSION}-postgresql-${PG_MAJOR}" \
+    && ts_release="$(apt-cache show "$ts_package" | awk '/^Version: / {print $2; exit}')" \
+    && test -n "$ts_release" \
     && apt-get install -y --no-install-recommends \
        postgresql-${PG_MAJOR} \
        postgresql-client-${PG_MAJOR} \
-       timescaledb-2-${TIMESCALE_VERSION}-postgresql-${PG_MAJOR} \
+       "timescaledb-2-loader-postgresql-${PG_MAJOR}=${ts_release}" \
+       "${ts_package}=${ts_release}" \
+    && grep -Fx "default_version = '${TIMESCALE_VERSION}'" "/usr/share/postgresql/${PG_MAJOR}/extension/timescaledb.control" \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
