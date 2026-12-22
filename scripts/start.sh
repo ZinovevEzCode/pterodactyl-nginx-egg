@@ -16,7 +16,7 @@ mkdir -p \
   /home/container/tmp/nginx/proxy_temp \
   /home/container/tmp/nginx/fastcgi_temp \
   /home/container/tmp/nginx/scgi_temp \
-  "$LOG_DIR/nginx" "$LOG_DIR/php" "$LOG_DIR/node" "$LOG_DIR/laravel" "$LOG_DIR/newt"
+  "$LOG_DIR/nginx" "$LOG_DIR/php" "$LOG_DIR/node" "$LOG_DIR/laravel" "$LOG_DIR/newt" "$LOG_DIR/timescaledb"
 
 # The private plugin path remain inaccessible via the public nginx vhost.
 envsubst '$SERVER_PORT $APP_DIR $ANDLINE_AGENT_GATEWAY_PORT $ANDLINE_AGENT_SITE_PATH' \

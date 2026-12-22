@@ -69,6 +69,21 @@ RUN useradd -m -d /home/container -s /bin/bash container \
        /home/container/tmp/nginx/fastcgi_temp \
     && chown -R container:container /home/container
 
+# CPU inference runs without network access after the image is built.
+ARG E5_SOURCE=https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/andline/e5 \
+    && /opt/andline/e5/bin/pip install --no-cache-dir onnxruntime==1.22.1 tokenizers==0.21.4 numpy==2.2.6 \
+    && mkdir -p /opt/andline/e5/model \
+    && curl --retry 3 -fsSL "$E5_SOURCE/model.onnx" -o /opt/andline/e5/model/model.onnx \
+    && curl --retry 3 -fsSL "$E5_SOURCE/tokenizer.json" -o /opt/andline/e5/model/tokenizer.json \
+    && cd /opt/andline/e5/model \
+    && echo "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665  model.onnx" | sha256sum -c - \
+    && echo "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  tokenizer.json" | sha256sum -c -
+
+COPY --chmod=644 scripts/rule-search.py /opt/andline/e5/search.py
+
 COPY nginx/nginx.conf /opt/andline/nginx/nginx.conf
 COPY nginx/conf.d/andline.conf.template /opt/andline/nginx/andline.conf.template
 COPY php/php-fpm.conf /opt/andline/php/php-fpm.conf
@@ -78,6 +93,7 @@ COPY supervisor/supervisord.conf /opt/andline/supervisor/supervisord.conf
 COPY scripts/deploy.sh /usr/local/bin/andline-deploy
 COPY scripts/maintain-storage.sh /usr/local/bin/andline-maintain-storage
 COPY scripts/disk-usage.sh /usr/local/bin/andline-disk-usage
+COPY scripts/run-rule-search.sh /usr/local/bin/andline-rule-search
 COPY scripts/start.sh /usr/local/bin/andline-start
 COPY scripts/run-timescaledb.sh /usr/local/bin/andline-timescaledb
 COPY scripts/run-websocket.sh /usr/local/bin/andline-websocket
